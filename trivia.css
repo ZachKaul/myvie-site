@@ -1,0 +1,62 @@
+/* Daily Myvia */
+.myvia { max-width: 620px; padding: 10px 0 60px; min-height: 60vh; }
+.who { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.who button, .linkish {
+  background: none; border: 0; color: var(--violet-text); font: 600 14px var(--body); cursor: pointer; padding: 6px 0;
+}
+.loading, .empty { color: var(--muted); text-align: center; padding: 60px 0; }
+.label { color: var(--violet-text); font: 500 13px/1.4 var(--display); letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pill { padding: 8px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-weight: 700; }
+.segments { display: flex; gap: 6px; margin: 18px 0 22px; }
+.segments span { flex: 1; height: 6px; border-radius: 3px; background: var(--border-strong); }
+.segments .done { background: var(--violet); }
+.segments .now { background: var(--text); }
+.clock { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); }
+.clock b { color: var(--violet-text); }
+.clock.low b { color: var(--text); }
+.bar { height: 6px; border-radius: 3px; background: var(--border-strong); overflow: hidden; margin: 8px 0 18px; }
+.bar i { display: block; height: 100%; background: var(--violet); border-radius: 3px; transition: width 0.25s linear; }
+.clock.low + .bar i { box-shadow: 0 0 12px var(--violet); }
+.qcard { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 22px; margin-bottom: 14px; }
+.qcard .cat { color: var(--muted); font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+.qcard h1 { font-size: clamp(20px, 3.4vw, 26px); line-height: 1.3; }
+.opts { display: grid; gap: 10px; }
+.opt {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; width: 100%;
+  min-height: 56px; padding: 14px 18px; border-radius: 16px; cursor: pointer;
+  background: var(--card); border: 1px solid var(--border-strong); color: var(--text); font: 600 16px/1.35 var(--body);
+}
+.opt:hover:not(:disabled) { border-color: var(--violet); }
+.opt:disabled { cursor: default; }
+.opt.correct { background: #9BE0BC; border-color: #9BE0BC; color: var(--bg); }
+.opt.wrong { background: #4A1F24; border-color: #7A3A40; }
+.opt.faded { color: var(--muted); }
+.opt small { font-weight: 700; font-size: 13px; }
+.explain { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; color: var(--soft); margin-top: 14px; }
+.timesup { color: var(--violet-text); font-weight: 700; margin: 0 0 10px; }
+.next { width: 100%; margin-top: 16px; }
+.result { text-align: center; padding-top: 20px; }
+.score { font: 700 64px/1.3 var(--display); color: var(--violet-text); text-shadow: 0 0 24px rgba(123, 47, 247, 0.6); margin: 10px 0 0; }
+.grid5 { font-size: 30px; letter-spacing: 4px; margin: 6px 0 4px; }
+.result h1 { font-size: 26px; margin: 8px 0; }
+.result .sub { margin: 6px auto 22px; }
+.stack { display: grid; gap: 10px; max-width: 360px; margin: 0 auto; }
+.button.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border-strong); }
+.saved { color: var(--violet-text); font-weight: 600; margin: 0 0 18px; }
+.signin { margin-top: 26px; background: var(--card); border: 1px solid var(--violet-line); border-radius: 20px; padding: 20px; text-align: left; }
+.signin h2 { font-size: 18px; margin: 0 0 6px; }
+.signin p { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+.signin form { display: flex; gap: 10px; flex-wrap: wrap; }
+.signin input {
+  flex: 1 1 200px; min-height: 48px; padding: 0 14px; font: 16px var(--body); color: var(--text);
+  background: var(--bg); border: 1px solid var(--border-strong); border-radius: 12px; outline: none;
+}
+.signin input:focus { border-color: var(--violet); }
+.signin button[type=submit] {
+  min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--gold); color: var(--bg); font: 700 15px var(--body); cursor: pointer;
+}
+.signin .msg { flex-basis: 100%; margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.signin .msg.err { color: #FF9C9C; }
+.code-input { letter-spacing: 6px; font-weight: 700 !important; }
+@media (max-width: 520px) { .signin button[type=submit] { flex: 1 1 100%; } }

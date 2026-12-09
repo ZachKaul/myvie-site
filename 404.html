@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Myvie</title>
+<meta name="theme-color" content="#09080D">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="nav wrap">
+  <a class="brand" href="/" aria-label="Myvie home">
+    <img class="mark" src="/assets/reel-m.svg" alt="">
+    <span class="wordmark">my<span>vie</span></span>
+  </a>
+</header>
+<main class="wrap page" id="page">
+  <h1>Lost in the credits.</h1>
+  <p>That page doesn’t exist.</p>
+  <a class="button" href="/">Go to Myvie</a>
+</main>
+<script>
+  // Invite links from the app look like myvieapp.com/invite/CODE
+  (function () {
+    if (/^\/(trivia|myvia)\/?$/i.test(location.pathname)) { location.replace('/trivia.html'); return; }
+    var m = location.pathname.match(/^\/invite\/([A-Za-z0-9]{4,12})\/?$/);
+    if (!m) return;
+    var code = m[1].toUpperCase();
+    var page = document.getElementById('page');
+    page.innerHTML =
+      '<p class="eyebrow">You’re invited</p>' +
+      '<h1>A friend wants to compare movie taste with you.</h1>' +
+      '<p>Myvie is in early access. Join the waitlist now, then enter this invite code when you sign up:</p>' +
+      '<div class="code"></div>' +
+      '<p><a class="button" href="/?ref=' + encodeURIComponent(code) + '#join">Join the waitlist</a></p>';
+    page.querySelector('.code').textContent = code;
+    document.title = 'You’re invited to Myvie';
+  })();
+</script>
+</body>
+</html>

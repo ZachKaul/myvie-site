@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Myvie: Movies My Way</title>
+<meta name="description" content="Rank every movie and show you've watched with quick head-to-head picks. Compare taste with friends, play daily trivia and know where to watch next. Join the waitlist.">
+<meta name="theme-color" content="#09080D">
+<meta property="og:title" content="Myvie: Movies My Way">
+<meta property="og:description" content="Your movies, ranked your way. Join the waitlist.">
+<meta property="og:image" content="https://myvieapp.com/assets/og.png">
+<meta property="og:url" content="https://myvieapp.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="nav wrap">
+  <a class="brand" href="/" aria-label="Myvie home">
+    <svg class="mark" viewBox="0 0 120 120" aria-hidden="true"><use href="#reel-m"/></svg>
+    <span class="wordmark">my<span>vie</span></span>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="/trivia">Daily Myvia</a>
+    <a class="nav-cta" href="#join">Join the waitlist</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow">Movies My Way</p>
+      <h1>Rank every movie and show you’ve ever watched.</h1>
+      <p class="lede">Myvie builds your personal Top list from quick head-to-head picks. Compare taste with friends, play daily trivia and always know where to watch next.</p>
+      <form class="join" id="join" novalidate>
+        <label class="sr" for="email">Email address</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" required>
+        <button type="submit">Get early access</button>
+        <p class="note" id="note" role="status" aria-live="polite">Coming soon to iPhone. No spam, just one email when we launch.</p>
+      </form>
+    </div>
+    <div class="phones" aria-hidden="true">
+      <img class="phone p1" src="/assets/home.webp" alt="" width="390" height="844">
+      <img class="phone p2" src="/assets/rank.webp" alt="" width="390" height="844">
+      <img class="phone p3" src="/assets/trivia.webp" alt="" width="390" height="844">
+    </div>
+  </section>
+
+  <section class="how wrap" aria-labelledby="how-title">
+    <h2 id="how-title">Ranking in 20 seconds.</h2>
+    <p class="sub">Stars are noisy. Everyone gives almost everything a 4. Myvie asks the only question that matters.</p>
+    <ol class="steps">
+      <li><span class="num">1</span><h3>Log it</h3><p>Search a movie or show you just watched and mark it seen.</p></li>
+      <li><span class="num">2</span><h3>Pick a feeling</h3><p>Loved it, it was fine, or didn’t like it.</p></li>
+      <li><span class="num glow">VS</span><h3>Which did you like more?</h3><p>A few poster matchups place it exactly where it belongs.</p></li>
+      <li><span class="num gold">9.6</span><h3>Get your score</h3><p>Every title gets your personal 0–10 score. Your #1 is always a 10.</p></li>
+    </ol>
+  </section>
+
+  <section class="features wrap" aria-labelledby="feat-title">
+    <h2 id="feat-title">Built for people who love to talk movies.</h2>
+    <div class="grid">
+      <article class="card"><h3>Your Top lists</h3><p>Separate rankings for movies and TV, always in order, always yours. Share your Top 10 in one tap.</p></article>
+      <article class="card violet"><h3>Daily trivia</h3><p>Five questions a day, the same for everyone, 20 seconds each. Beat your friends.</p></article>
+      <article class="card"><h3>Taste match</h3><p>See how closely your rankings line up with each friend’s, and settle the debate.</p></article>
+      <article class="card"><h3>Where to watch</h3><p>Save titles to your shortlist and see which of your services is streaming them.</p></article>
+      <article class="card violet"><h3>Streaks &amp; leaderboards</h3><p>Keep a weekly streak and climb your friends’ leaderboard.</p></article>
+      <article class="card"><h3>Earn your avatar</h3><p>Unlock exclusive profile avatars by ranking, inviting friends and winning trivia.</p></article>
+    </div>
+  </section>
+
+  <section class="myvia-promo wrap" aria-labelledby="myvia-title">
+    <div class="promo-card">
+      <div>
+        <p class="eyebrow violet">Play now, no app needed</p>
+        <h2 id="myvia-title">Daily Myvia</h2>
+        <p class="sub">Five movie and TV questions a day, 20 seconds each. The same set everyone plays in the app. Can you get 5/5?</p>
+      </div>
+      <a class="button" href="/trivia">Play today’s set</a>
+    </div>
+  </section>
+
+  <section class="final wrap">
+    <h2>Be first in line.</h2>
+    <p class="sub">Join the waitlist and we’ll let you know the moment Myvie opens.</p>
+    <a class="button" href="#join">Get early access</a>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>© <span id="year">2026</span> Myvie</span>
+  <nav><a href="/trivia">Daily Myvia</a><a href="/privacy.html">Privacy</a><a href="mailto:myvieapp@gmail.com">Contact</a></nav>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="lensglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <symbol id="reel-m" viewBox="0 0 120 120">
+      <path d="M80 66 L110 52 V98 L80 84 Z" fill="#7B2FF7" opacity="0.35" stroke="#7B2FF7" stroke-width="14" stroke-linejoin="round" filter="url(#lensglow)"/>
+      <circle cx="27" cy="29" r="12" fill="none" stroke="#7B2FF7" stroke-width="4"/><circle cx="27" cy="29" r="3" fill="#7B2FF7"/>
+      <path d="M27 26 V19.5 M29.6 30.5 L35.2 33.8 M24.4 30.5 L18.8 33.8" stroke="#7B2FF7" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="57" cy="29" r="12" fill="none" stroke="#7B2FF7" stroke-width="4"/><circle cx="57" cy="29" r="3" fill="#7B2FF7"/>
+      <path d="M57 26 V19.5 M59.6 30.5 L65.2 33.8 M54.4 30.5 L48.8 33.8" stroke="#7B2FF7" stroke-width="3" stroke-linecap="round"/>
+      <path d="M80 66 L110 52 V98 L80 84 Z" fill="#7B2FF7" stroke="#7B2FF7" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M14 100 V64 q0 -14 14 -14 q14 0 14 14 v36 M42 64 q0 -14 14 -14 q14 0 14 14 v36" fill="none" stroke="#F5B83D" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script src="/config.js"></script>
+<script src="/waitlist.js"></script>
+</body>
+</html>

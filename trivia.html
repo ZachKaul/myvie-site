@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Myvia · Myvie</title>
+<meta name="description" content="Five movie and TV questions a day, 20 seconds each. The same set as the Myvie app. Play today's Daily Myvia.">
+<meta name="theme-color" content="#09080D">
+<meta property="og:title" content="Daily Myvia">
+<meta property="og:description" content="Five movie and TV questions a day. Can you get 5/5?">
+<meta property="og:image" content="https://myvieapp.com/assets/og.png">
+<meta property="og:url" content="https://myvieapp.com/trivia">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/trivia.css">
+</head>
+<body>
+<header class="nav wrap">
+  <a class="brand" href="/" aria-label="Myvie home">
+    <img class="mark" src="/assets/reel-m.svg" alt="">
+    <span class="wordmark">my<span>vie</span></span>
+  </a>
+  <div class="who" id="who"></div>
+</header>
+
+<main class="wrap myvia" id="app" aria-live="polite">
+  <p class="loading">Loading today’s questions…</p>
+</main>
+
+<footer class="wrap foot">
+  <span>Same five questions as the Myvie app. New set every day at midnight UTC.</span>
+  <nav><a href="/">Home</a><a href="/privacy.html">Privacy</a></nav>
+</footer>
+
+<script src="/config.js"></script>
+<script src="/assets/supabase.js"></script>
+<script src="/trivia.js"></script>
+</body>
+</html>
