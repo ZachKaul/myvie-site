@@ -15,7 +15,12 @@
   }
   var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
 
-  var today = new Date().toISOString().slice(0, 10); // UTC date, same as the app
+  // Myvie's day starts at midnight US Eastern, same as the app.
+  var today = (function () {
+    var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    var get = function (t) { return (parts.find(function (p) { return p.type === t; }) || {}).value; };
+    return get('year') + '-' + get('month') + '-' + get('day');
+  })();
   var guestKey = 'myvia-' + today;
   var state = { user: null, questions: [], index: 0, timer: null, secondsLeft: SECONDS, busy: false };
 
@@ -182,7 +187,7 @@
       '<p class="score">' + n + '/' + qs.length + '</p>' +
       '<div class="grid5" aria-hidden="true">' + grid + '</div>' +
       '<h1>' + headline + '</h1>' +
-      '<p class="sub">New questions every day at midnight UTC.</p>' +
+      '<p class="sub">New questions every day at midnight ET.</p>' +
       (state.user ? '<p class="saved">Saved to your Myvie account.</p>' : '') +
       '<div class="stack"><button type="button" class="button" id="share">Share score</button>' +
       (state.user ? '' : '<a class="button secondary" href="/#join">Join the waitlist</a>') + '</div>' +

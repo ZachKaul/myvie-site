@@ -41,7 +41,7 @@
       })
       .then(function (status) {
         form.querySelector('input').value = '';
-        show(status === 'exists' ? 'You’re already on the list. We’ll be in touch!' : 'You’re in! We’ll email you the moment Myvie opens.', 'ok');
+        show(status === 'exists' ? 'You’re already on the list. We’ll be in touch!' : 'You’re on the list! We’ll email you when your spot opens.', 'ok');
       })
       .catch(function () {
         show('Something went wrong. Please try again in a minute.', 'err');
