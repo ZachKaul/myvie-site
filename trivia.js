@@ -40,20 +40,29 @@
   function stopTimer() { if (state.timer) { clearInterval(state.timer); state.timer = null; } }
 
   // ---------- data ----------
+  // First player after midnight ET builds today's set from live movie data (same questions as the app).
+  async function todaySet(fn) {
+    var r = await sb.rpc(fn);
+    if (r.error) throw r.error;
+    if (r.data && r.data.length) return r.data;
+    var made = await sb.functions.invoke('trivia-daily', { body: {} });
+    if (made.error) throw made.error;
+    r = await sb.rpc(fn);
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+
   async function load() {
     var s = await sb.auth.getSession();
     state.user = s.data.session ? s.data.session.user : null;
     renderWho();
     if (state.user) {
       await syncGuestAnswers();
-      var r = await sb.rpc('get_today_trivia');
-      if (r.error) throw r.error;
-      state.questions = r.data || [];
+      state.questions = await todaySet('get_today_trivia');
     } else {
-      var p = await sb.rpc('get_public_trivia');
-      if (p.error) throw p.error;
+      var pub = await todaySet('get_public_trivia');
       var saved = guestAnswers();
-      state.questions = (p.data || []).map(function (q) {
+      state.questions = pub.map(function (q) {
         var a = saved[q.id];
         return Object.assign({}, q, a ? { my_choice: a.choice, correct_index: a.correct_index, explanation: a.explanation } : { my_choice: null });
       });
