@@ -6,24 +6,33 @@
 <meta name="robots" content="noindex">
 <title>Myvie player</title>
 <style>
-  /* The whole 16:9 video is always visible, centered. (fill=1 instead scales it to the full height and crops the sides.) */
-  html, body { margin: 0; padding: 0; background: #000; width: 100%; height: 100%; overflow: hidden; }
-  #wrap { position: absolute; inset: 0; overflow: hidden; }
-  #p { position: absolute; top: 50%; left: 50%; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); transform: translate(-50%, -50%); border: 0; }
-  #wrap.fill #p { top: 0; height: 100%; width: 177.78vh; min-width: 100%; transform: translateX(-50%); }
+  /*
+   * Only the video itself shows.
+   * - The YouTube frame is twice as tall as the video and clipped, so YouTube's title bar, logo and
+   *   buttons (which sit at the frame's top and bottom edges) fall outside the visible box.
+   * - The frame stays invisible until the video is actually playing, so the red play button,
+   *   loading spinner, pause screen and suggested videos never show. The app's artwork shows instead.
+   */
+  html, body { margin: 0; padding: 0; background: transparent; width: 100%; height: 100%; overflow: hidden; }
+  #box { position: absolute; top: 50%; left: 50%; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh);
+         transform: translate(-50%, -50%); overflow: hidden; }
+  #frame { position: absolute; left: 0; top: -50%; width: 100%; height: 200%; opacity: 0; transition: opacity .25s ease; }
+  #frame.on { opacity: 1; }
+  #frame iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 </style>
 </head>
 <body>
-<!-- Used only by the Myvie app's Explore feed: plays one trailer, muted at first, looping, no controls. -->
-<div id="wrap"><div id="p"></div></div>
+<!-- Used only by the Myvie app's Explore feed: plays one trailer, muted at first, looping, no YouTube controls. -->
+<div id="box"><div id="frame"><div id="p"></div></div></div>
 <script>
   var q = new URLSearchParams(location.search);
   var id = (q.get('v') || '').replace(/[^A-Za-z0-9_-]/g, '');
   var want = q.get('a') === '1';
   var muted = q.get('m') !== '0';
   var startAt = Math.max(0, Math.floor(Number(q.get('s')) || 0));
-  if (q.get('fill') === '1') document.getElementById('wrap').className = 'fill';
   var player = null;
+  var frame = document.getElementById('frame');
+  function show(on) { frame.className = on ? 'on' : ''; }
 
   function send(t, d) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ t: t, d: d }));
@@ -32,7 +41,7 @@
   window.setPlay = function (on) {
     want = on;
     if (!player || !player.playVideo) return;
-    if (on) { player.mute(); player.playVideo(); } else { player.pauseVideo(); }
+    if (on) { player.mute(); player.playVideo(); } else { show(false); player.pauseVideo(); }
   };
   window.setMuted = function (m) {
     muted = m;
@@ -46,27 +55,38 @@
       width: '100%',
       height: '100%',
       playerVars: {
-        autoplay: want ? 1 : 0, start: startAt, mute: 1, playsinline: 1, controls: 0, rel: 0, iv_load_policy: 3,
-        fs: 0, disablekb: 1, loop: 1, playlist: id, origin: location.origin
+        // Always starts (muted) so the next reel is already loaded; if it isn't on screen yet it pauses right away.
+        autoplay: 1, start: startAt, mute: 1, playsinline: 1, controls: 0, rel: 0, iv_load_policy: 3,
+        fs: 0, disablekb: 1, cc_load_policy: 0, origin: location.origin
       },
       events: {
-        onReady: function (e) { e.target.mute(); if (want) e.target.playVideo(); send('ready'); },
+        onReady: function (e) { e.target.mute(); e.target.playVideo(); send('ready'); },
         onStateChange: function (e) {
-          if (e.data === 0) { e.target.seekTo(0, true); e.target.playVideo(); }
+          if (e.data === 0) { show(false); e.target.seekTo(0, true); e.target.playVideo(); return; }
           if (e.data === 1) {
-            if (!want) e.target.pauseVideo();
-            else if (!muted) e.target.unMute();
+            if (!want) { show(false); e.target.pauseVideo(); return; }
+            if (!muted) e.target.unMute();
+            show(true);
             send('playing');
+          } else if (e.data !== 3) {
+            // Paused or not started: hide YouTube's screen. (Short buffering keeps the picture.)
+            show(false);
           }
         },
         onError: function (e) { send('error', e.data); }
       }
     });
   }
-  // Tell the app where the video is, so full screen can pick up from the same spot.
+
+  // Loops a moment before the end, so YouTube's end screen with suggested videos never appears,
+  // and tells the app where the video is so full screen can pick up from the same spot.
+  var ticks = 0;
   setInterval(function () {
-    if (player && player.getCurrentTime && want) send('time', player.getCurrentTime());
-  }, 1000);
+    if (!player || !player.getCurrentTime || !want) return;
+    var t = player.getCurrentTime(), d = player.getDuration ? player.getDuration() : 0;
+    if (d > 2 && t > d - 0.8) { player.seekTo(0, true); player.playVideo(); }
+    if (++ticks % 4 === 0) send('time', t);
+  }, 250);
 
   var s = document.createElement('script');
   s.src = 'https://www.youtube.com/iframe_api';
