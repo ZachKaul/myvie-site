@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Myvie player</title>
+<style>
+  /* The whole 16:9 video is always visible, centered. (fill=1 instead scales it to the full height and crops the sides.) */
+  html, body { margin: 0; padding: 0; background: #000; width: 100%; height: 100%; overflow: hidden; }
+  #wrap { position: absolute; inset: 0; overflow: hidden; }
+  #p { position: absolute; top: 50%; left: 50%; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh); transform: translate(-50%, -50%); border: 0; }
+  #wrap.fill #p { top: 0; height: 100%; width: 177.78vh; min-width: 100%; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<!-- Used only by the Myvie app's Explore feed: plays one trailer, muted at first, looping, no controls. -->
+<div id="wrap"><div id="p"></div></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  var id = (q.get('v') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  var want = q.get('a') === '1';
+  var muted = q.get('m') !== '0';
+  var startAt = Math.max(0, Math.floor(Number(q.get('s')) || 0));
+  if (q.get('fill') === '1') document.getElementById('wrap').className = 'fill';
+  var player = null;
+
+  function send(t, d) {
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ t: t, d: d }));
+  }
+  // Called by the app as the reel comes on and off screen, and from the speaker button.
+  window.setPlay = function (on) {
+    want = on;
+    if (!player || !player.playVideo) return;
+    if (on) { player.mute(); player.playVideo(); } else { player.pauseVideo(); }
+  };
+  window.setMuted = function (m) {
+    muted = m;
+    if (!player || !player.mute) return;
+    if (m) player.mute(); else player.unMute();
+  };
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('p', {
+      videoId: id,
+      width: '100%',
+      height: '100%',
+      playerVars: {
+        autoplay: want ? 1 : 0, start: startAt, mute: 1, playsinline: 1, controls: 0, rel: 0, iv_load_policy: 3,
+        fs: 0, disablekb: 1, loop: 1, playlist: id, origin: location.origin
+      },
+      events: {
+        onReady: function (e) { e.target.mute(); if (want) e.target.playVideo(); send('ready'); },
+        onStateChange: function (e) {
+          if (e.data === 0) { e.target.seekTo(0, true); e.target.playVideo(); }
+          if (e.data === 1) {
+            if (!want) e.target.pauseVideo();
+            else if (!muted) e.target.unMute();
+            send('playing');
+          }
+        },
+        onError: function (e) { send('error', e.data); }
+      }
+    });
+  }
+  // Tell the app where the video is, so full screen can pick up from the same spot.
+  setInterval(function () {
+    if (player && player.getCurrentTime && want) send('time', player.getCurrentTime());
+  }, 1000);
+
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+</script>
+</body>
+</html>
