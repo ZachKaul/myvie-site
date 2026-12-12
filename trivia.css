@@ -60,3 +60,36 @@
 .signin .msg.err { color: #FF9C9C; }
 .code-input { letter-spacing: 6px; font-weight: 700 !important; }
 @media (max-width: 520px) { .signin button[type=submit] { flex: 1 1 100%; } }
+
+/* Submit a question */
+.submitq { text-align: left; padding-top: 10px; }
+.submitq h1 { font-size: 26px; margin: 6px 0 8px; }
+.submitq .sub { color: var(--muted); margin: 0 0 18px; }
+.submitq fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+.submitq legend, .submitq .field { display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.submitq .field { margin-bottom: 16px; }
+.submitq textarea, .submitq .ans input {
+  display: block; width: 100%; margin-top: 8px; padding: 12px 14px; font: 16px/1.4 var(--body); color: var(--text);
+  background: var(--card); border: 1px solid var(--border-strong); border-radius: 12px; outline: none; resize: vertical;
+}
+.submitq .ans input { margin-top: 0; min-height: 48px; }
+.submitq textarea:focus, .submitq .ans input:focus { border-color: var(--violet); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip input, .pick input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span {
+  display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--card); color: var(--text); font: 600 14px var(--body); cursor: pointer;
+}
+.chip input:checked + span { border-color: var(--violet); background: rgba(123, 47, 247, 0.18); }
+.chip input:focus-visible + span, .pick input:focus-visible + span { outline: 2px solid var(--violet); outline-offset: 2px; }
+.ans { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pick span {
+  display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid var(--border-strong); color: var(--muted); font: 700 14px var(--body); cursor: pointer;
+}
+.pick input:checked + span { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+.submitq .msg { min-height: 20px; font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+.submitq .msg.err { color: #FF9C9C; }
+.submitq .stack { margin: 0; max-width: none; }
+.submitq.result { text-align: center; }
+.submitq.result .stack { max-width: 360px; margin: 0 auto; }

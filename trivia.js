@@ -1,4 +1,4 @@
-// Daily Myvia on the web. Same questions as the app.
+// Daily MYVIA on the web. Same questions as the app.
 // Guests: answers are checked but not saved (kept in this browser for today).
 // Signed in with a Myvie account: answers are saved exactly like in the app,
 // so score, streak and leaderboard stay in sync.
@@ -10,7 +10,7 @@
   var who = document.getElementById('who');
 
   if (!cfg.supabaseUrl || cfg.supabaseUrl.indexOf('YOUR-PROJECT') !== -1 || !window.supabase) {
-    app.innerHTML = '<p class="empty">Daily Myvia isn’t connected yet. Check back soon!</p>';
+    app.innerHTML = '<p class="empty">Daily MYVIA isn’t connected yet. Check back soon!</p>';
     return;
   }
   var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
@@ -130,7 +130,7 @@
     stopTimer();
     var qs = state.questions;
     if (!qs.length) {
-      app.innerHTML = '<p class="empty">Today’s Daily Myvia isn’t ready yet. Check back soon!</p>';
+      app.innerHTML = '<p class="empty">Today’s Daily MYVIA isn’t ready yet. Check back soon!</p>';
       return;
     }
     if (state.index >= qs.length) return renderResult();
@@ -149,7 +149,7 @@
     }).join('');
 
     app.innerHTML =
-      '<div class="top"><div><p class="label">Daily Myvia</p><div class="muted">Question ' + (state.index + 1) + ' of ' + qs.length + '</div></div>' +
+      '<div class="top"><div><p class="label">Daily MYVIA</p><div class="muted">Question ' + (state.index + 1) + ' of ' + qs.length + '</div></div>' +
       '<div class="pill" aria-label="' + correctCount() + ' correct">' + correctCount() + ' / ' + qs.filter(answered).length + '</div></div>' +
       segments() +
       (done
@@ -192,25 +192,91 @@
     var grid = qs.map(function (q) { return q.my_choice === q.correct_index ? '🟨' : '⬛'; }).join('');
     var headline = n === qs.length ? 'Perfect score!' : n >= qs.length - 1 ? 'So close.' : n >= 2 ? 'Nice work.' : 'Tough one today.';
     app.innerHTML =
-      '<div class="result"><p class="label">Daily Myvia</p>' +
+      '<div class="result"><p class="label">Daily MYVIA</p>' +
       '<p class="score">' + n + '/' + qs.length + '</p>' +
       '<div class="grid5" aria-hidden="true">' + grid + '</div>' +
       '<h1>' + headline + '</h1>' +
       '<p class="sub">New questions every day at midnight ET.</p>' +
       (state.user ? '<p class="saved">Saved to your Myvie account.</p>' : '') +
       '<div class="stack"><button type="button" class="button" id="share">Share score</button>' +
+      '<button type="button" class="button secondary" id="submitQ">Submit to MYVIE trivia bank</button>' +
       (state.user ? '' : '<a class="button secondary" href="/#join">Join the waitlist</a>') + '</div>' +
       (state.user ? '' : signInBox()) +
       '</div>';
 
     document.getElementById('share').onclick = function () {
-      var text = 'Daily Myvia ' + today + ' · ' + n + '/' + qs.length + '\n' + grid + '\nmyvieapp.com/trivia';
+      var text = 'Daily MYVIA ' + today + ' · ' + n + '/' + qs.length + '\n' + grid + '\nmyvieapp.com/trivia';
       if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
       navigator.clipboard.writeText(text).then(function () {
         document.getElementById('share').textContent = 'Copied!';
       });
     };
+    document.getElementById('submitQ').onclick = renderSubmit;
     if (!state.user) wireSignIn();
+  }
+
+  // ---------- submit a question to the MYVIE trivia bank (Myvie accounts only) ----------
+  var CATEGORIES = ['Movies', 'TV', 'Actors', 'Directors', 'Quotes', 'Behind the scenes', 'Awards', 'Music & scores'];
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  function renderSubmit() {
+    stopTimer();
+    window.scrollTo(0, 0);
+    if (!state.user) {
+      state.wantSubmit = true;
+      app.innerHTML =
+        '<div class="submitq"><p class="label">MYVIE trivia bank</p><h1>Write a question</h1>' +
+        '<p class="sub">Questions come from Myvie members. Sign in with your Myvie email to send one in.</p>' +
+        signInBox() + '<button type="button" class="linkish" id="backScore">Back to my score</button></div>';
+      document.getElementById('backScore').onclick = render;
+      wireSignIn();
+      return;
+    }
+    var chips = CATEGORIES.map(function (c, i) {
+      return '<label class="chip"><input type="radio" name="cat" value="' + esc(c) + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(c) + '</span></label>';
+    }).join('');
+    var answers = LETTERS.map(function (L, i) {
+      return '<div class="ans"><label class="pick"><input type="radio" name="right" value="' + i + '" aria-label="Answer ' + L + ' is correct"><span>' + L + '</span></label>' +
+        '<label class="sr" for="ans' + i + '">Answer ' + L + '</label><input id="ans' + i + '" maxlength="80" placeholder="Answer ' + L + '" required></div>';
+    }).join('');
+    app.innerHTML =
+      '<form class="submitq" id="qForm"><p class="label">MYVIE trivia bank</p><h1>Write a question</h1>' +
+      '<p class="sub">Stump your friends. Add 4 answers and pick the right one. Approved questions go into Daily MYVIA with your name on them.</p>' +
+      '<fieldset><legend>Category</legend><div class="chips">' + chips + '</div></fieldset>' +
+      '<label class="field">Question<textarea id="qText" maxlength="250" rows="3" placeholder="Which movie won Best Picture in 1998?" required></textarea></label>' +
+      '<fieldset><legend>Answers (tap the letter next to the right one)</legend>' + answers + '</fieldset>' +
+      '<label class="field">Fun fact (optional, shown after people answer)<textarea id="qFact" maxlength="300" rows="2" placeholder="Add a short fact or where you learned it"></textarea></label>' +
+      '<p class="msg" id="qMsg"></p>' +
+      '<div class="stack"><button type="submit" class="button" id="qSend">Submit question</button>' +
+      '<button type="button" class="button secondary" id="backScore">Back to my score</button></div></form>';
+    document.getElementById('backScore').onclick = render;
+    var form = document.getElementById('qForm');
+    var msg = document.getElementById('qMsg');
+    function say(t, err) { msg.textContent = t; msg.className = 'msg' + (err ? ' err' : ''); }
+    form.onsubmit = async function (e) {
+      e.preventDefault();
+      var right = form.querySelector('input[name=right]:checked');
+      if (!right) { say('Tap the letter next to the right answer.', true); return; }
+      var question = document.getElementById('qText').value.trim();
+      if (question.length < 10) { say('Questions need at least 10 characters.', true); return; }
+      var send = document.getElementById('qSend');
+      send.disabled = true; say('Sending…');
+      var r = await sb.rpc('submit_trivia_question', {
+        p_category: form.querySelector('input[name=cat]:checked').value,
+        p_question: question,
+        p_options: [0, 1, 2, 3].map(function (i) { return document.getElementById('ans' + i).value.trim(); }),
+        p_correct_index: Number(right.value),
+        p_explanation: document.getElementById('qFact').value.trim() || null,
+      });
+      send.disabled = false;
+      if (r.error) { say(r.error.message || 'Couldn’t send it. Please try again.', true); return; }
+      app.innerHTML = '<div class="submitq result"><p class="label">MYVIE trivia bank</p><h1>Thanks!</h1>' +
+        '<p class="sub">Your question is in the review queue. If it’s approved, it’ll show up in a future Daily MYVIA with your name on it.</p>' +
+        '<div class="stack"><button type="button" class="button" id="another">Write another</button>' +
+        '<button type="button" class="button secondary" id="backScore">Back to my score</button></div></div>';
+      document.getElementById('another').onclick = renderSubmit;
+      document.getElementById('backScore').onclick = render;
+    };
   }
 
   // ---------- sign in (existing Myvie accounts only) ----------
@@ -250,13 +316,13 @@
         var v = await sb.auth.verifyOtp({ email: email, token: document.getElementById('si-code').value.trim(), type: 'email' });
         if (v.error) { say('That code didn’t work. Check it and try again.', true); return; }
         app.innerHTML = '<p class="loading">Saving your score…</p>';
-        load().catch(showError);
+        load().then(function () { if (state.wantSubmit) { state.wantSubmit = false; renderSubmit(); } }).catch(showError);
       };
     };
   }
 
   function showError(e) {
-    app.innerHTML = '<p class="empty">Couldn’t load Daily Myvia. Please refresh. ' + esc(e && e.message ? '(' + e.message + ')' : '') + '</p>';
+    app.innerHTML = '<p class="empty">Couldn’t load Daily MYVIA. Please refresh. ' + esc(e && e.message ? '(' + e.message + ')' : '') + '</p>';
   }
 
   load().catch(showError);
