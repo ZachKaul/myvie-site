@@ -21,8 +21,20 @@
     var get = function (t) { return (parts.find(function (p) { return p.type === t; }) || {}).value; };
     return get('year') + '-' + get('month') + '-' + get('day');
   })();
-  var guestKey = 'myvia-' + today;
-  var state = { user: null, questions: [], index: 0, timer: null, secondsLeft: SECONDS, busy: false };
+  // ?day=YYYY-MM-DD plays a past set from the MYVIA archive (just for fun: no leaderboard or streak).
+  var askedDay = new URLSearchParams(location.search).get('day');
+  var state = { user: null, questions: [], index: 0, timer: null, secondsLeft: SECONDS, busy: false,
+    day: askedDay && /^\d{4}-\d{2}-\d{2}$/.test(askedDay) && askedDay < today ? askedDay : null, plus: false };
+  function guestKeyFor() { return 'myvia-' + (state.day || today); }
+  function prettyDay(d) {
+    var p = d.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  function shortDay(d) {
+    var p = d.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+  function title() { return state.day ? 'MYVIA · ' + shortDay(state.day) : 'Daily MYVIA'; }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -30,10 +42,10 @@
     });
   }
   function guestAnswers() {
-    try { return JSON.parse(localStorage.getItem(guestKey) || '{}'); } catch (e) { return {}; }
+    try { return JSON.parse(localStorage.getItem(guestKeyFor()) || '{}'); } catch (e) { return {}; }
   }
   function saveGuest(map) {
-    try { localStorage.setItem(guestKey, JSON.stringify(map)); } catch (e) { /* private mode */ }
+    try { localStorage.setItem(guestKeyFor(), JSON.stringify(map)); } catch (e) { /* private mode */ }
   }
   function answered(q) { return q.my_choice !== null && q.my_choice !== undefined; }
   function correctCount() { return state.questions.filter(function (q) { return answered(q) && q.my_choice === q.correct_index; }).length; }
@@ -56,7 +68,15 @@
     var s = await sb.auth.getSession();
     state.user = s.data.session ? s.data.session.user : null;
     renderWho();
-    if (state.user) {
+    if (state.day) {
+      var r = await sb.rpc('get_archive_trivia', { p_day: state.day });
+      if (r.error) throw r.error;
+      var mine = state.user ? {} : guestAnswers();
+      state.questions = (r.data || []).map(function (q) {
+        var a = mine[q.id];
+        return a && q.my_choice == null ? Object.assign({}, q, { my_choice: a.choice, correct_index: a.correct_index, explanation: a.explanation }) : q;
+      });
+    } else if (state.user) {
       await syncGuestAnswers();
       state.questions = await todaySet('get_today_trivia');
     } else {
@@ -79,7 +99,7 @@
     for (var i = 0; i < ids.length; i++) {
       await sb.rpc('submit_trivia_answer', { p_question_id: Number(ids[i]), p_choice: saved[ids[i]].choice });
     }
-    if (ids.length) { try { localStorage.removeItem(guestKey); } catch (e) {} }
+    if (ids.length) { try { localStorage.removeItem(guestKeyFor()); } catch (e) {} }
   }
 
   async function choose(choice) {
@@ -88,9 +108,11 @@
     state.busy = true;
     stopTimer();
     try {
-      var res = state.user
-        ? await sb.rpc('submit_trivia_answer', { p_question_id: q.id, p_choice: choice })
-        : await sb.rpc('check_public_trivia', { p_question_id: q.id, p_choice: choice });
+      var res = state.day
+        ? await sb.rpc('answer_archive_trivia', { p_question_id: q.id, p_choice: choice })
+        : state.user
+          ? await sb.rpc('submit_trivia_answer', { p_question_id: q.id, p_choice: choice })
+          : await sb.rpc('check_public_trivia', { p_question_id: q.id, p_choice: choice });
       if (res.error) throw res.error;
       var row = (res.data || [])[0];
       if (!row) throw new Error('This question has expired. Reload for today’s set.');
@@ -98,7 +120,7 @@
       q.correct_index = row.correct_index;
       q.explanation = row.explanation;
       if (!state.user) {
-        var map = guestAnswers();
+        var map = guestAnswers(); // guests: kept in this browser
         map[q.id] = { choice: choice, correct_index: row.correct_index, explanation: row.explanation };
         saveGuest(map);
       }
@@ -130,7 +152,9 @@
     stopTimer();
     var qs = state.questions;
     if (!qs.length) {
-      app.innerHTML = '<p class="empty">Today’s Daily MYVIA isn’t ready yet. Check back soon!</p>';
+      app.innerHTML = state.day
+        ? '<p class="empty">There’s no MYVIA for that day. <a href="/trivia?archive=1">Pick another one</a>.</p>'
+        : '<p class="empty">Today’s Daily MYVIA isn’t ready yet. Check back soon!</p>';
       return;
     }
     if (state.index >= qs.length) return renderResult();
@@ -149,7 +173,7 @@
     }).join('');
 
     app.innerHTML =
-      '<div class="top"><div><p class="label">Daily MYVIA</p><div class="muted">Question ' + (state.index + 1) + ' of ' + qs.length + '</div></div>' +
+      '<div class="top"><div><p class="label">' + esc(title()) + '</p><div class="muted">Question ' + (state.index + 1) + ' of ' + qs.length + '</div></div>' +
       '<div class="pill" aria-label="' + correctCount() + ' correct">' + correctCount() + ' / ' + qs.filter(answered).length + '</div></div>' +
       segments() +
       (done
@@ -190,29 +214,81 @@
     var qs = state.questions;
     var n = correctCount();
     var grid = qs.map(function (q) { return q.my_choice === q.correct_index ? '🟨' : '⬛'; }).join('');
-    var headline = n === qs.length ? 'Perfect score!' : n >= qs.length - 1 ? 'So close.' : n >= 2 ? 'Nice work.' : 'Tough one today.';
+    var headline = state.day
+      ? (n === qs.length ? 'Perfect score!' : n >= qs.length - 1 ? 'So close.' : n >= 2 ? 'Nice work.' : 'That was a tough one.')
+      : 'You’ve already played today’s MYVIA';
+    var archiveLabel = state.plus ? 'MYVIA Unlimited' : 'Play the MYVIA archive';
     app.innerHTML =
-      '<div class="result"><p class="label">Daily MYVIA</p>' +
+      '<div class="result"><p class="label">' + esc(title()) + '</p>' +
       '<p class="score">' + n + '/' + qs.length + '</p>' +
       '<div class="grid5" aria-hidden="true">' + grid + '</div>' +
       '<h1>' + headline + '</h1>' +
-      '<p class="sub">New questions every day at midnight ET.</p>' +
-      (state.user ? '<p class="saved">Saved to your Myvie account.</p>' : '') +
-      '<div class="stack"><button type="button" class="button" id="share">Share score</button>' +
+      '<p class="sub">' + (state.day
+        ? 'Archive scores are just for fun. They don’t count toward leaderboards or streaks.'
+        : 'New questions every day at midnight ET. Want more? Play past days in the archive.') + '</p>' +
+      (state.user && !state.day ? '<p class="saved">Saved to your Myvie account.</p>' : '') +
+      '<div class="stack"><button type="button" class="button" id="archive">' + (state.day ? 'Play another day' : archiveLabel) + '</button>' +
+      '<button type="button" class="button secondary" id="share">Share score</button>' +
       '<button type="button" class="button secondary" id="submitQ">Submit to MYVIE trivia bank</button>' +
       (state.user ? '' : '<a class="button secondary" href="/#join">Join the waitlist</a>') + '</div>' +
       (state.user ? '' : signInBox()) +
       '</div>';
 
     document.getElementById('share').onclick = function () {
-      var text = 'Daily MYVIA ' + today + ' · ' + n + '/' + qs.length + '\n' + grid + '\nmyvieapp.com/trivia';
+      var text = (state.day ? 'MYVIA ' + state.day : 'Daily MYVIA ' + today) + ' · ' + n + '/' + qs.length + '\n' + grid + '\nmyvieapp.com/trivia';
       if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
       navigator.clipboard.writeText(text).then(function () {
         document.getElementById('share').textContent = 'Copied!';
       });
     };
     document.getElementById('submitQ').onclick = renderSubmit;
+    document.getElementById('archive').onclick = renderArchive;
     if (!state.user) wireSignIn();
+  }
+
+  // ---------- MYVIA archive: last 7 days free, every day with Myvie+ ----------
+  async function renderArchive() {
+    stopTimer();
+    window.scrollTo(0, 0);
+    app.innerHTML = '<p class="loading">Loading past sets…</p>';
+    var r = await sb.rpc('myvia_archive');
+    if (r.error) { showError(r.error); return; }
+    var days = r.data || [];
+    state.plus = !!(days[0] && days[0].plus);
+    var rows = days.map(function (d) {
+      var saved = {};
+      if (!state.user) { try { saved = JSON.parse(localStorage.getItem('myvia-' + d.day) || '{}'); } catch (e) {} }
+      var keys = Object.keys(saved);
+      var answeredN = state.user ? d.answered : keys.length;
+      var correctN = state.user ? d.correct : keys.filter(function (k) { return saved[k].choice === saved[k].correct_index; }).length;
+      var right = d.locked ? '<span class="tag plus">Myvie+</span>'
+        : answeredN >= d.total ? '<b class="dscore">' + correctN + '/' + d.total + '</b>'
+        : '<span class="tag">' + (answeredN ? 'Continue' : 'Play') + '</span>';
+      return '<button type="button" class="day' + (d.locked ? ' locked' : '') + (answeredN >= d.total ? ' done' : '') + '" data-day="' + d.day + '"' +
+        (d.locked ? ' data-locked="1"' : '') + '><span><strong>' + esc(prettyDay(d.day)) + '</strong><small>' +
+        (d.locked ? 'Myvie+ only' : answeredN >= d.total ? 'Played' : answeredN ? answeredN + ' of ' + d.total + ' answered' : d.total + ' questions') +
+        '</small></span>' + right + '</button>';
+    }).join('');
+    app.innerHTML =
+      '<div class="archive"><p class="label">' + (state.plus ? 'MYVIA Unlimited' : 'MYVIA archive') + '</p>' +
+      '<h1>Past sets</h1><p class="sub">' + (state.plus ? 'Every past set, any time.' : 'The last 7 days are free. Every older set comes with Myvie+.') +
+      ' Just for fun: archive scores don’t count toward leaderboards or streaks.</p>' +
+      '<div class="days">' + (rows || '<p class="empty">No past sets yet. Check back tomorrow.</p>') + '</div>' +
+      '<button type="button" class="linkish" id="backToday">Back to today’s MYVIA</button></div>';
+    Array.prototype.forEach.call(app.querySelectorAll('.day'), function (b) {
+      b.onclick = function () {
+        if (b.getAttribute('data-locked')) { alert('The last 7 days are free. Every older MYVIA set comes with Myvie+.'); return; }
+        playDay(b.getAttribute('data-day'));
+      };
+    });
+    document.getElementById('backToday').onclick = function () { playDay(null); };
+  }
+
+  function playDay(day) {
+    state.day = day;
+    history.replaceState(null, '', day ? '/trivia?day=' + day : '/trivia');
+    app.innerHTML = '<p class="loading">Loading…</p>';
+    load().catch(showError);
   }
 
   // ---------- submit a question to the MYVIE trivia bank (Myvie accounts only) ----------
@@ -325,5 +401,8 @@
     app.innerHTML = '<p class="empty">Couldn’t load Daily MYVIA. Please refresh. ' + esc(e && e.message ? '(' + e.message + ')' : '') + '</p>';
   }
 
-  load().catch(showError);
+  // The plus flag (for the "MYVIA Unlimited" label) comes with the archive list.
+  sb.rpc('myvia_archive').then(function (r) { if (r.data && r.data[0]) state.plus = !!r.data[0].plus; });
+  if (new URLSearchParams(location.search).get('archive')) renderArchive();
+  else load().catch(showError);
 })();

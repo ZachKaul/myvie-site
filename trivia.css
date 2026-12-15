@@ -93,3 +93,20 @@
 .submitq .stack { margin: 0; max-width: none; }
 .submitq.result { text-align: center; }
 .submitq.result .stack { max-width: 360px; margin: 0 auto; }
+
+/* MYVIA archive */
+.archive h1 { font-size: clamp(24px, 4vw, 32px); margin: 6px 0 8px; }
+.archive .sub { color: var(--muted); margin: 0 0 18px; }
+.days { display: grid; gap: 8px; margin-bottom: 18px; }
+.day {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left;
+  padding: 14px 16px; border-radius: 14px; cursor: pointer; background: var(--card); border: 1px solid var(--border); color: var(--text); font: 500 15px var(--body);
+}
+.day:hover:not(.locked) { border-color: var(--violet); }
+.day.done { border-color: rgba(123, 47, 247, 0.5); }
+.day.locked { opacity: 0.55; }
+.day span { display: grid; gap: 2px; }
+.day small { color: var(--muted); font-size: 13px; }
+.day .tag { color: var(--violet-text); font-weight: 600; font-size: 14px; }
+.day .tag.plus { color: var(--gold); }
+.day .dscore { font: 700 18px var(--display); color: var(--violet-text); }
