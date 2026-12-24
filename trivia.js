@@ -24,7 +24,81 @@
   // ?day=YYYY-MM-DD plays a past set from the MYVIA archive (just for fun: no leaderboard or streak).
   var askedDay = new URLSearchParams(location.search).get('day');
   var state = { user: null, questions: [], index: 0, timer: null, secondsLeft: SECONDS, busy: false,
-    day: askedDay && /^\d{4}-\d{2}-\d{2}$/.test(askedDay) && askedDay < today ? askedDay : null, plus: false };
+    day: askedDay && /^\d{4}-\d{2}-\d{2}$/.test(askedDay) && askedDay < today ? askedDay : null, plus: false, art: {}, artDay: null };
+  var IMG = 'https://image.tmdb.org/t/p/';
+  var LETTERS_ABCD = ['A', 'B', 'C', 'D'];
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- movie pictures (stills behind questions, posters on reveals) ----------
+  var bg = document.createElement('div');
+  bg.className = 'myvia-bg';
+  bg.setAttribute('aria-hidden', 'true');
+  bg.innerHTML = '<div class="still a"></div><div class="still b"></div><div class="shade"></div>';
+  document.body.insertBefore(bg, document.body.firstChild);
+  document.body.classList.add('has-myvia-bg');
+  var bgFront = 'a';
+  var bgPath = null;
+  function setBackdrop(path) {
+    if (!path || path === bgPath) return;
+    bgPath = path;
+    var url = IMG + 'w1280' + path;
+    var img = new Image();
+    img.onload = function () {
+      var next = bgFront === 'a' ? 'b' : 'a';
+      var el = bg.querySelector('.still.' + next);
+      el.style.backgroundImage = 'url("' + url + '")';
+      el.classList.add('on');
+      bg.querySelector('.still.' + bgFront).classList.remove('on');
+      bgFront = next;
+    };
+    img.src = url;
+  }
+  async function loadArt() {
+    var day = state.day || today;
+    if (state.artDay === day) return;
+    state.artDay = day;
+    try {
+      var r = await sb.functions.invoke('myvia-art', { body: { day: day } });
+      if (r.error || !r.data) return;
+      state.art = {};
+      (r.data.questions || []).forEach(function (a) { state.art[a.id] = a; });
+      refreshBackdrop();
+      // A reveal on screen right now gets its poster.
+      var q = state.questions[state.index];
+      if (q && answered(q) && !document.querySelector('.reveal img') && state.art[q.id] && state.art[q.id].reveal) render();
+      else if (state.index >= state.questions.length) render();
+    } catch (e) { /* pictures are a nice extra */ }
+  }
+  function refreshBackdrop() {
+    var qs = state.questions;
+    var q = qs[state.index];
+    var a = q ? state.art[q.id] : null;
+    if (q) setBackdrop(answered(q) && a && a.reveal && a.reveal.backdrop_path ? a.reveal.backdrop_path : a && a.scene);
+    else {
+      for (var i = 0; i < qs.length; i++) {
+        var x = state.art[qs[i].id];
+        if (x && x.reveal && x.reveal.backdrop_path) { setBackdrop(x.reveal.backdrop_path); return; }
+        if (x && x.scene) { setBackdrop(x.scene); return; }
+      }
+    }
+  }
+  function rankFor(n, total) {
+    var r = total ? n / total : 0;
+    if (r === 1) return { title: 'Certified Cinephile', line: 'Flawless. The Academy would like a word.' };
+    if (r >= 0.8) return { title: 'Film Buff', line: 'So close to perfect. One more rewatch and you’ve got it.' };
+    if (r >= 0.6) return { title: 'Movie Night MVP', line: 'Solid run. You know your stuff.' };
+    if (r >= 0.4) return { title: 'Popcorn Regular', line: 'Not bad. Tomorrow’s set is a fresh start.' };
+    return { title: 'Opening Credits', line: 'Tough set today. Even critics have off nights.' };
+  }
+  function inARow() {
+    var n = 0;
+    for (var i = Math.min(state.index, state.questions.length - 1); i >= 0; i--) {
+      var q = state.questions[i];
+      if (!answered(q)) continue;
+      if (q.my_choice === q.correct_index) n++; else break;
+    }
+    return n;
+  }
   function guestKeyFor() { return 'myvia-' + (state.day || today); }
   function prettyDay(d) {
     var p = d.split('-').map(Number);
@@ -90,6 +164,7 @@
     var first = state.questions.findIndex(function (q) { return !answered(q); });
     state.index = first === -1 ? state.questions.length : first;
     render();
+    loadArt();
   }
 
   // After signing in, save any answers made today as a guest to the account (first answer counts).
@@ -117,6 +192,7 @@
       var row = (res.data || [])[0];
       if (!row) throw new Error('This question has expired. Reload for today’s set.');
       q.my_choice = choice;
+      q.justAnswered = true;
       q.correct_index = row.correct_index;
       q.explanation = row.explanation;
       if (!state.user) {
@@ -144,7 +220,7 @@
 
   function segments() {
     return '<div class="segments" aria-hidden="true">' + state.questions.map(function (q, i) {
-      return '<span class="' + (answered(q) ? 'done' : i === state.index ? 'now' : '') + '"></span>';
+      return '<span class="' + (answered(q) ? (q.my_choice === q.correct_index ? 'done right' : 'done miss') : i === state.index ? 'now' : '') + '"></span>';
     }).join('') + '</div>';
   }
 
@@ -161,36 +237,60 @@
 
     var q = qs[state.index];
     var done = answered(q);
+    var fresh = !!q.justAnswered;
+    q.justAnswered = false;
+    var right = done && q.my_choice === q.correct_index;
     var opts = q.options.map(function (opt, i) {
       var cls = 'opt';
+      var badge = LETTERS_ABCD[i];
       var tag = '';
       if (done) {
-        if (i === q.correct_index) { cls += ' correct'; tag = '<small>Correct</small>'; }
-        else if (i === q.my_choice) { cls += ' wrong'; tag = '<small>Your pick</small>'; }
+        if (i === q.correct_index) { cls += ' correct' + (fresh ? ' pop' : ''); badge = '✓'; }
+        else if (i === q.my_choice) { cls += ' wrong' + (fresh ? ' shake' : ''); badge = '✕'; tag = '<small>Your pick</small>'; }
         else cls += ' faded';
+      } else {
+        cls += ' enter';
       }
-      return '<button type="button" class="' + cls + '" data-i="' + i + '"' + (done ? ' disabled' : '') + '><span>' + esc(opt) + '</span>' + tag + '</button>';
+      return '<button type="button" class="' + cls + '" data-i="' + i + '" style="--i:' + i + '"' + (done ? ' disabled' : '') +
+        ' aria-label="' + LETTERS_ABCD[i] + '. ' + esc(opt) + (done && i === q.correct_index ? ', correct answer' : done && i === q.my_choice ? ', your answer, incorrect' : '') + '">' +
+        '<b class="letter" aria-hidden="true">' + badge + '</b><span>' + esc(opt) + '</span>' + tag + '</button>';
     }).join('');
+
+    var streak = done ? 0 : inARow();
+    var a = state.art[q.id];
+    var rv = a && a.reveal;
+    var verdicts = right ? ['Nailed it!', 'Big screen energy!', 'Cinephile move!', 'Encore!'] : ['Plot twist!', 'Not this time.', 'Cut! Take two tomorrow.', 'So close.'];
+    var verdict = q.my_choice === TIMED_OUT ? 'Too slow!' : verdicts[(q.slot || state.index) % 4];
+    var reveal = done
+      ? '<div class="reveal' + (fresh ? ' rise' : '') + (right ? ' good' : '') + '">' +
+          (right && fresh ? '<span class="plus1" aria-hidden="true">+1</span>' : '') +
+          (rv && rv.poster_path ? '<img src="' + IMG + 'w185' + esc(rv.poster_path) + '" alt="' + esc(rv.title) + ' poster">' : '<div class="ph" aria-hidden="true">' + (right ? '🏆' : '🎞️') + '</div>') +
+          '<div><p class="verdict">' + esc(verdict) + '</p>' +
+          (q.explanation ? '<p class="why">' + esc(q.explanation) + '</p>' : '') +
+          (rv ? '<p class="about">About ' + esc(rv.title) + '</p>' : '') + '</div></div>'
+      : '';
 
     app.innerHTML =
       '<div class="top"><div><p class="label">' + esc(title()) + '</p><div class="muted">Question ' + (state.index + 1) + ' of ' + qs.length + '</div></div>' +
-      '<div class="pill" aria-label="' + correctCount() + ' correct">' + correctCount() + ' / ' + qs.filter(answered).length + '</div></div>' +
+      '<div class="pill' + (right && fresh ? ' bump' : '') + '" aria-label="' + correctCount() + ' correct">' + correctCount() + ' / ' + qs.filter(answered).length + '</div></div>' +
       segments() +
       (done
-        ? (q.my_choice === TIMED_OUT ? '<p class="timesup">Time’s up</p>' : '')
+        ? (q.my_choice === TIMED_OUT ? '<p class="timesup">⏰ Time’s up</p>' : '')
         : '<div class="clock" id="clock"><span>Time left</span><b id="secs">' + SECONDS + 's</b></div><div class="bar"><i id="bar" style="width:100%"></i></div>') +
-      '<div class="qcard"><p class="cat">' + esc(q.category) + '</p><h1>' + esc(q.question) + '</h1></div>' +
+      '<div class="qcard' + (done ? '' : ' enter') + '"><div class="chips-row"><span class="cat">🎬 ' + esc(q.category) + '</span>' +
+        (streak >= 2 ? '<span class="streak">🔥 ' + streak + ' in a row</span>' : '') + '</div><h1>' + esc(q.question) + '</h1></div>' +
       '<div class="opts">' + opts + '</div>' +
-      (done && q.explanation ? '<div class="explain">' + esc(q.explanation) + '</div>' : '') +
+      reveal +
       (done ? '<button type="button" class="button next" id="next">' + (state.index + 1 < qs.length ? 'Next question' : 'See my score') + '</button>' : '');
 
+    refreshBackdrop();
     Array.prototype.forEach.call(app.querySelectorAll('.opt'), function (b) {
       b.onclick = function () { choose(Number(b.getAttribute('data-i'))); };
     });
     if (done) {
       var nb = document.getElementById('next');
       nb.onclick = function () { state.index += 1; render(); window.scrollTo(0, 0); };
-      nb.focus();
+      nb.focus({ preventScroll: true });
     } else {
       startTimer();
     }
@@ -205,7 +305,9 @@
       var left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       secs.textContent = left + 's';
       bar.style.width = (Math.max(0, deadline - Date.now()) / (SECONDS * 10)) + '%';
+      var frac = Math.max(0, deadline - Date.now()) / (SECONDS * 1000);
       clock.className = 'clock' + (left <= 5 ? ' low' : '');
+      bar.className = frac <= 0.25 ? 'hot' : frac <= 0.5 ? 'warm' : '';
       if (left === 0) { stopTimer(); choose(TIMED_OUT); }
     }, 250);
   }
@@ -213,29 +315,61 @@
   function renderResult() {
     var qs = state.questions;
     var n = correctCount();
+    var perfect = n === qs.length;
+    var rank = rankFor(n, qs.length);
     var grid = qs.map(function (q) { return q.my_choice === q.correct_index ? '🟨' : '⬛'; }).join('');
-    var headline = state.day
-      ? (n === qs.length ? 'Perfect score!' : n >= qs.length - 1 ? 'So close.' : n >= 2 ? 'Nice work.' : 'That was a tough one.')
-      : 'You’ve already played today’s MYVIA';
+    var squares = qs.map(function (q, i) {
+      var r = q.my_choice === q.correct_index;
+      return '<span class="sq' + (r ? ' r' : '') + '" style="--i:' + i + '">' + (r ? '✓' : '✕') + '</span>';
+    }).join('');
+    var posters = qs.map(function (q) { var a = state.art[q.id]; return a && a.reveal && a.reveal.poster_path; }).filter(Boolean).slice(0, 5);
+    var mid = (posters.length - 1) / 2;
+    var fan = posters.length ? '<div class="fan" aria-hidden="true">' + posters.map(function (p, i) {
+      var off = i - mid;
+      return '<img src="' + IMG + 'w185' + esc(p) + '" alt="" style="--x:' + (off * 54) + 'px;--y:' + (Math.abs(off) * 9) + 'px;--r:' + (off * 9) + 'deg;z-index:' + (10 - Math.abs(off)) + '">';
+    }).join('') + '</div>' : '';
+    var headline = state.day ? rank.line : (perfect ? 'Perfect score on today’s MYVIA!' : rank.line);
     var archiveLabel = state.plus ? 'MYVIA Unlimited' : 'Play the MYVIA archive';
     app.innerHTML =
-      '<div class="result"><p class="label">' + esc(title()) + '</p>' +
-      '<p class="score">' + n + '/' + qs.length + '</p>' +
-      '<div class="grid5" aria-hidden="true">' + grid + '</div>' +
-      '<h1>' + headline + '</h1>' +
+      '<div class="result">' + fan + '<p class="label">' + esc(title()) + ' · your score</p>' +
+      '<p class="score' + (perfect ? ' perfect' : '') + '" id="score" aria-label="' + n + ' out of ' + qs.length + '">' + (reduceMotion ? n : 0) + '/' + qs.length + '</p>' +
+      '<p class="rank' + (perfect ? ' gold' : '') + '">' + esc(rank.title) + '</p>' +
+      '<div class="squares" aria-hidden="true">' + squares + '</div>' +
+      '<h1>' + esc(headline) + '</h1>' +
       '<p class="sub">' + (state.day
         ? 'Archive scores are just for fun. They don’t count toward leaderboards or streaks.'
         : 'New questions every day at midnight ET. Want more? Play past days in the archive.') + '</p>' +
       (state.user && !state.day ? '<p class="saved">Saved to your Myvie account.</p>' : '') +
-      '<div class="stack"><button type="button" class="button" id="archive">' + (state.day ? 'Play another day' : archiveLabel) + '</button>' +
-      '<button type="button" class="button secondary" id="share">Share score</button>' +
+      '<div class="stack"><button type="button" class="button" id="share">Share score</button>' +
+      '<button type="button" class="button secondary" id="review">Review your answers</button>' +
+      '<button type="button" class="button secondary" id="archive">' + (state.day ? 'Play another day' : archiveLabel) + '</button>' +
       '<button type="button" class="button secondary" id="submitQ">Submit to MYVIE trivia bank</button>' +
       (state.user ? '' : '<a class="button secondary" href="/#join">Join the waitlist</a>') + '</div>' +
       (state.user ? '' : signInBox()) +
       '</div>';
+    refreshBackdrop();
 
+    // Count the score up, then confetti for a perfect set.
+    if (!reduceMotion) {
+      var shown = 0;
+      var el = document.getElementById('score');
+      var t = setInterval(function () {
+        if (shown >= n) {
+          clearInterval(t);
+          if (perfect) confetti();
+          return;
+        }
+        shown += 1;
+        el.textContent = shown + '/' + qs.length;
+      }, 260);
+    }
+    document.getElementById('review').onclick = function () {
+      state.index = 0;
+      render();
+      window.scrollTo(0, 0);
+    };
     document.getElementById('share').onclick = function () {
-      var text = (state.day ? 'MYVIA ' + state.day : 'Daily MYVIA ' + today) + ' · ' + n + '/' + qs.length + '\n' + grid + '\nmyvieapp.com/trivia';
+      var text = (state.day ? 'MYVIA ' + state.day : 'Daily MYVIA ' + today) + ' · ' + n + '/' + qs.length + ' · ' + rank.title + '\n' + grid + '\nmyvieapp.com/trivia';
       if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
       navigator.clipboard.writeText(text).then(function () {
         document.getElementById('share').textContent = 'Copied!';
@@ -286,6 +420,7 @@
 
   function playDay(day) {
     state.day = day;
+    state.art = {};
     history.replaceState(null, '', day ? '/trivia?day=' + day : '/trivia');
     app.innerHTML = '<p class="loading">Loading…</p>';
     load().catch(showError);
@@ -395,6 +530,26 @@
         load().then(function () { if (state.wantSubmit) { state.wantSubmit = false; renderSubmit(); } }).catch(showError);
       };
     };
+  }
+
+  function confetti() {
+    var box = document.createElement('div');
+    box.className = 'confetti';
+    box.setAttribute('aria-hidden', 'true');
+    var colors = ['#F5B83D', '#B18CFF', '#FFFFFF', '#7B2FF7'];
+    for (var i = 0; i < 40; i++) {
+      var p = document.createElement('i');
+      if (i % 9 === 0) { p.textContent = '🍿'; p.className = 'pc'; }
+      else p.style.background = colors[i % 4];
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.setProperty('--dx', ((Math.random() - 0.5) * 160) + 'px');
+      p.style.setProperty('--spin', ((Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)) + 'deg');
+      p.style.animationDelay = (Math.random() * 0.6) + 's';
+      p.style.animationDuration = (2.2 + Math.random() * 1.6) + 's';
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 4800);
   }
 
   function showError(e) {
