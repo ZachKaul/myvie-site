@@ -222,3 +222,9 @@
   .qcard.enter, .opt.enter, .opt.pop, .opt.shake, .reveal.rise, .plus1, .fan img, .score, .score.perfect, .sq, .pill.bump, .clock.low b { animation: none; }
   .plus1 { display: none; }
 }
+
+.lvl { display: inline-block; padding: 4px 12px; border-radius: 999px; font: 700 13px var(--body); color: #15121B; }
+.lvl.easy { background: #7FE0A8; }
+.lvl.medium { background: var(--gold); }
+.lvl.hard { background: #FF8A3D; }
+.lvl.impossible { background: #FF5C7A; }

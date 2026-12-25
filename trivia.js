@@ -82,6 +82,8 @@
       }
     }
   }
+  // Questions get harder through the set: 1-2 easy, 3 medium, 4 hard, 5 impossible.
+  function levelFor(slot) { return slot <= 2 ? 'Easy' : slot === 3 ? 'Medium' : slot === 4 ? 'Hard' : 'Impossible'; }
   function rankFor(n, total) {
     var r = total ? n / total : 0;
     if (r === 1) return { title: 'Certified Cinephile', line: 'Flawless. The Academy would like a word.' };
@@ -278,6 +280,7 @@
         ? (q.my_choice === TIMED_OUT ? '<p class="timesup">⏰ Time’s up</p>' : '')
         : '<div class="clock" id="clock"><span>Time left</span><b id="secs">' + SECONDS + 's</b></div><div class="bar"><i id="bar" style="width:100%"></i></div>') +
       '<div class="qcard' + (done ? '' : ' enter') + '"><div class="chips-row"><span class="cat">🎬 ' + esc(q.category) + '</span>' +
+        '<span class="lvl ' + levelFor(q.slot || state.index + 1).toLowerCase() + '">' + levelFor(q.slot || state.index + 1) + '</span>' +
         (streak >= 2 ? '<span class="streak">🔥 ' + streak + ' in a row</span>' : '') + '</div><h1>' + esc(q.question) + '</h1></div>' +
       '<div class="opts">' + opts + '</div>' +
       reveal +
