@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<style>.invite-steps{color:var(--soft);padding-left:20px;line-height:1.6}.invite-steps li{margin:8px 0}</style>
 </head>
 <body>
 <header class="nav wrap">
@@ -24,6 +25,7 @@
   <p>That page doesn’t exist.</p>
   <a class="button" href="/">Go to Myvie</a>
 </main>
+<script src="/config.js"></script>
 <script>
   // Invite links from the app look like myvieapp.com/invite/CODE
   (function () {
@@ -32,14 +34,43 @@
     if (!m) return;
     var code = m[1].toUpperCase();
     var page = document.getElementById('page');
-    page.innerHTML =
-      '<p class="eyebrow">You’re invited</p>' +
-      '<h1>A friend wants to compare movie taste with you.</h1>' +
-      '<p>Myvie is invite-only. Your friend saved you a spot. Enter this code in the app when you sign up:</p>' +
-      '<div class="code"></div>' +
-      '<p><a class="button" href="/?ref=' + encodeURIComponent(code) + '#join">Join the waitlist</a></p>';
-    page.querySelector('.code').textContent = code;
-    document.title = 'You’re invited to Myvie';
+    var TESTFLIGHT_APP = 'https://apps.apple.com/app/testflight/id899247664';
+    var info = { launched: false, testflight_url: 'https://testflight.apple.com/join/9r1uFtgp', app_store_url: '' };
+    function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    function render() {
+      var steps;
+      if (info.launched && info.app_store_url) {
+        steps =
+          '<p>Myvie is on the App Store for iPhone. Download it, sign up, and enter your friend’s code so you’re connected:</p>' +
+          '<div class="code">' + esc(code) + '</div>' +
+          '<p><a class="button" href="' + esc(info.app_store_url) + '">Download Myvie</a></p>';
+      } else {
+        steps =
+          '<p>Myvie is in beta on iPhone, before it’s on the App Store. You’ll get it through Apple’s free TestFlight app. It takes about a minute:</p>' +
+          '<ol class="invite-steps">' +
+            '<li><strong>Get TestFlight</strong> from the App Store. <a href="' + TESTFLIGHT_APP + '">Open TestFlight</a></li>' +
+            '<li><strong>Join the Myvie beta:</strong> tap the button below, then Accept and Install.</li>' +
+            '<li><strong>Open Myvie</strong>, sign up and enter this invite code:</li>' +
+          '</ol>' +
+          '<div class="code">' + esc(code) + '</div>' +
+          '<p><a class="button" href="' + esc(info.testflight_url) + '">Join the Myvie beta</a></p>' +
+          '<p class="muted">Open this page on your iPhone. Myvie is iPhone-only for now. Not on an iPhone? <a href="/?ref=' + encodeURIComponent(code) + '#join">Join the waitlist</a> and we’ll let you know.</p>';
+      }
+      page.innerHTML =
+        '<p class="eyebrow">You’re invited</p>' +
+        '<h1>A friend wants to compare movie taste with you.</h1>' + steps;
+      document.title = 'You’re invited to Myvie';
+    }
+    render();
+    // Switches to the App Store link automatically once Myvie launches.
+    var cfg = window.MYVIE_CONFIG;
+    if (cfg && window.fetch) {
+      fetch(cfg.supabaseUrl + '/rest/v1/rpc/public_launch_info', {
+        method: 'POST', headers: { apikey: cfg.supabaseKey, 'Content-Type': 'application/json' }, body: '{}'
+      }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.testflight_url) { info = d; render(); } })
+        .catch(function () {});
+    }
   })();
 </script>
 </body>
