@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Myvie: Movies My Way</title>
-<meta name="description" content="Rank every movie and show you've watched with quick head-to-head picks. Compare taste with friends, play daily trivia and know where to watch next. Join the waitlist.">
+<meta name="description" content="Rank every movie and show you've watched with quick head-to-head picks. Play Daily MYVIA trivia and vote in the Myvietology movie bracket right here, no app needed.">
 <meta name="theme-color" content="#09080D">
 <meta property="og:title" content="Myvie: Movies My Way">
-<meta property="og:description" content="Your movies, ranked your way. Join the waitlist.">
+<meta property="og:description" content="Play Daily MYVIA and vote in this month's Myvietology bracket, no app needed.">
 <meta property="og:image" content="https://myvieapp.com/assets/og.png">
 <meta property="og:url" content="https://myvieapp.com/">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,6 +26,7 @@
   </a>
   <div class="nav-links">
     <a class="nav-link" href="/trivia">Daily MYVIA</a>
+    <a class="nav-link" href="/myvietology">Myvietology</a>
     <a class="nav-cta" href="#join">Join the waitlist</a>
   </div>
 </header>
@@ -35,18 +36,57 @@
     <div class="hero-copy">
       <p class="eyebrow">Movies My Way</p>
       <h1>Rank every movie and show you’ve ever watched.</h1>
-      <p class="lede">Myvie builds your personal Top list from quick head-to-head picks. Compare taste with friends, play daily trivia and always know where to watch next.</p>
+      <p class="lede">Myvie builds your personal Top list from quick head-to-head picks. Two of our favorite parts are open to everyone right here, no app or account needed:</p>
+      <div class="play" role="group" aria-label="Play now">
+        <a class="play-btn myvia" href="/trivia">
+          <span class="play-kicker">Daily MYVIA</span>
+          <span class="play-title">Play today’s trivia</span>
+          <span class="play-sub">5 movie &amp; TV questions · 20 seconds each</span>
+          <span class="play-go" aria-hidden="true">→</span>
+        </a>
+        <a class="play-btn bracket" href="/myvietology">
+          <span class="play-kicker">Myvietology</span>
+          <span class="play-title">Vote in the bracket</span>
+          <span class="play-sub">This month’s 16-movie community bracket</span>
+          <span class="play-go" aria-hidden="true">→</span>
+        </a>
+      </div>
       <form class="join" id="join" novalidate>
         <label class="sr" for="email">Email address</label>
         <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" required>
         <button type="submit">Get early access</button>
-        <p class="note" id="note" role="status" aria-live="polite">Myvie is invite-only. Join the list and we’ll email you when your spot opens.</p>
+        <p class="note" id="note" role="status" aria-live="polite">Want the full app? Myvie is invite-only for now. Join the list and we’ll email you when your spot opens.</p>
       </form>
     </div>
     <div class="phones" aria-hidden="true">
-      <img class="phone p1" src="/assets/home.webp" alt="" width="390" height="844">
-      <img class="phone p2" src="/assets/rank.webp" alt="" width="390" height="844">
-      <img class="phone p3" src="/assets/trivia.webp" alt="" width="390" height="844">
+      <img class="phone p1" src="/assets/app-home.webp" alt="" width="560" height="1019">
+      <img class="phone p2" src="/assets/app-matchup.webp" alt="" width="560" height="1019">
+      <img class="phone p3" src="/assets/app-myvia.webp" alt="" width="560" height="1019">
+    </div>
+  </section>
+
+  <section class="showcase wrap" aria-labelledby="show-title">
+    <h2 id="show-title">Play now, no app needed.</h2>
+    <p class="sub">The same Daily MYVIA set and the same community bracket members play in the app.</p>
+    <div class="show-grid">
+      <a class="show-card" href="/trivia">
+        <img src="/assets/app-myvia.webp" alt="Daily MYVIA question screen in the Myvie app" width="560" height="1019" loading="lazy">
+        <div>
+          <p class="eyebrow violet">Daily MYVIA</p>
+          <h3>Five questions. Every day.</h3>
+          <p>Easy to impossible, 20 seconds each. A new set at midnight ET. Can you get 5/5?</p>
+          <span class="button">Play today’s set</span>
+        </div>
+      </a>
+      <a class="show-card" href="/myvietology">
+        <img src="/assets/app-bracket.webp" alt="Myvietology community bracket in the Myvie app" width="560" height="1019" loading="lazy">
+        <div>
+          <p class="eyebrow">Myvietology</p>
+          <h3>Settle it with a bracket.</h3>
+          <p>Sixteen movies, one champion. Vote in every matchup each round and see how everyone else voted.</p>
+          <span class="button">Vote now</span>
+        </div>
+      </a>
     </div>
   </section>
 
@@ -65,22 +105,11 @@
     <h2 id="feat-title">Built for people who love to talk movies.</h2>
     <div class="grid">
       <article class="card"><h3>Your Top lists</h3><p>Separate rankings for movies and TV, always in order, always yours. Share your Top 10 in one tap.</p></article>
-      <article class="card violet"><h3>Daily trivia</h3><p>Five questions a day, the same for everyone, 20 seconds each. Beat your friends.</p></article>
+      <article class="card violet"><h3>Daily trivia &amp; brackets</h3><p>Daily MYVIA, the monthly Myvietology bracket, and your own bracket from your top 64.</p></article>
       <article class="card"><h3>Taste match</h3><p>See how closely your rankings line up with each friend’s, and settle the debate.</p></article>
       <article class="card"><h3>Where to watch</h3><p>Save titles to your shortlist and see which of your services is streaming them.</p></article>
       <article class="card violet"><h3>Streaks &amp; leaderboards</h3><p>Keep a weekly streak and climb your friends’ leaderboard.</p></article>
       <article class="card"><h3>Earn your avatar</h3><p>Unlock exclusive profile avatars by ranking, inviting friends and winning trivia.</p></article>
-    </div>
-  </section>
-
-  <section class="myvia-promo wrap" aria-labelledby="myvia-title">
-    <div class="promo-card">
-      <div>
-        <p class="eyebrow violet">Play now, no app needed</p>
-        <h2 id="myvia-title">Daily MYVIA</h2>
-        <p class="sub">Five movie and TV questions a day, 20 seconds each. The same set everyone plays in the app. Can you get 5/5?</p>
-      </div>
-      <a class="button" href="/trivia">Play today’s set</a>
     </div>
   </section>
 
@@ -93,7 +122,7 @@
 
 <footer class="wrap foot">
   <span>© <span id="year">2026</span> Myvie LLC</span>
-  <nav><a href="/trivia">Daily MYVIA</a><a href="/privacy.html">Privacy</a><a href="/support.html">Support</a><a href="mailto:myvieapp@gmail.com">Contact</a></nav>
+  <nav><a href="/trivia">Daily MYVIA</a><a href="/myvietology">Myvietology</a><a href="/privacy.html">Privacy</a><a href="/support.html">Support</a><a href="mailto:myvieapp@gmail.com">Contact</a></nav>
 </footer>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
